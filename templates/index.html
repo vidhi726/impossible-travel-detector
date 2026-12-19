@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Impossible Travel Detector</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+        }
+
+        header {
+            background: #161b22;
+            padding: 18px 40px;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 { color: #58a6ff; font-size: 20px; }
+        header span { color: #8b949e; font-size: 12px; }
+
+        .container { padding: 28px 40px; }
+
+        .btn-analyze {
+            display: inline-block;
+            margin-bottom: 24px;
+            padding: 10px 22px;
+            background: #238636;
+            color: white;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .btn-analyze:hover { background: #2ea043; }
+
+        /* Stat Cards */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .stat-card .number {
+            font-size: 30px;
+            font-weight: 700;
+            color: #58a6ff;
+        }
+
+        .stat-card .label {
+            font-size: 11px;
+            color: #8b949e;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        /* Charts Row */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .chart-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .chart-title {
+            font-size: 13px;
+            color: #8b949e;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Map */
+        .map-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 28px;
+        }
+
+        /* Table */
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #e6edf3;
+            margin-bottom: 14px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #161b22;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #30363d;
+            margin-bottom: 28px;
+        }
+
+        th {
+            background: #21262d;
+            padding: 11px 14px;
+            text-align: left;
+            font-size: 11px;
+            color: #8b949e;
+            text-transform: uppercase;
+        }
+
+        td {
+            padding: 13px 14px;
+            border-top: 1px solid #21262d;
+            font-size: 13px;
+        }
+
+        tr:hover td { background: #1c2128; }
+
+        .badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .CRITICAL { background: #3d1f1f; color: #f85149; border: 1px solid #f85149; }
+        .HIGH     { background: #2d1f0e; color: #e3b341; border: 1px solid #e3b341; }
+        .MEDIUM   { background: #1f2d1f; color: #3fb950; border: 1px solid #3fb950; }
+        .LOW      { background: #1f2535; color: #58a6ff; border: 1px solid #58a6ff; }
+        .APPROVED, .OPEN {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            line-height: 1.6;
+        }
+
+        .APPROVED { background: #1f2d1f; color: #3fb950; border: 1px solid #3fb950; }
+        .OPEN     { background: #2d1f0e; color: #e3b341; border: 1px solid #e3b341; }
+
+        .btn-approve {
+            display: inline-block;
+            padding: 5px 12px;
+            background: #238636;
+            color: white;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .btn-approve:hover { background: #2ea043; }
+        .btn-undo {
+            display: inline-block;
+            padding: 3px 10px;
+            background: transparent;
+            color: #8b949e;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 10px;
+            font-weight: 600;
+            width: fit-content;
+        }
+
+        .btn-undo:hover {
+            color: #e3b341;
+            border-color: #e3b341;
+        }
+
+        .score-bar {
+            height: 5px;
+            border-radius: 3px;
+            background: #21262d;
+            margin-top: 5px;
+            width: 80px;
+        }
+
+        .score-fill { height: 100%; border-radius: 3px; }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 10px;
+            margin-right: 3px;
+            font-weight: 600;
+        }
+
+        .tag-tor     { background: #3d1f1f; color: #f85149; }
+        .tag-vpn     { background: #2d1f0e; color: #e3b341; }
+        .tag-hosting { background: #1f2535; color: #58a6ff; }
+
+        .reasons-list {
+            font-size: 11px;
+            color: #8b949e;
+            line-height: 1.6;
+        }
+
+        .no-alerts {
+            text-align: center;
+            padding: 60px;
+            color: #8b949e;
+        }
+
+        /* Filter Bar */
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 24px;
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 14px 18px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-group label {
+            font-size: 12px;
+            color: #8b949e;
+            white-space: nowrap;
+        }
+
+        .filter-group select {
+            background: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 13px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .filter-group select:hover {
+            border-color: #58a6ff;
+        }
+
+        .btn-reset {
+            background: transparent;
+            color: #8b949e;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-left: auto;
+        }
+
+        .btn-reset:hover {
+            color: #f85149;
+            border-color: #f85149;
+        }
+
+        .hidden { display: none; }  
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🛡️ Impossible Travel Detector</h1>
+    <span>UEBA Detection Engine — SOC Dashboard</span>
+</header>
+
+<div class="container">
+
+    <a href="/analyze" class="btn-analyze">▶ Run Analysis</a>
+
+    {% set critical = alerts | selectattr('severity', 'equalto', 'CRITICAL') | list %}
+    {% set high     = alerts | selectattr('severity', 'equalto', 'HIGH') | list %}
+    {% set open_alerts = alerts | selectattr('status', 'equalto', 'OPEN') | list %}
+
+    <!-- Stat Cards -->
+    <div class="stats">
+        <div class="stat-card">
+            <div class="number" style="color:#8b949e">{{ total_pairs }}</div>
+            <div class="label">Logins Analyzed</div>
+        </div>
+        <div class="stat-card">
+            <div class="number">{{ alerts | length }}</div>
+            <div class="label">Total Alerts</div>
+        </div>
+        <div class="stat-card">
+            <div class="number" style="color:#f85149">{{ critical | length }}</div>
+            <div class="label">Critical</div>
+        </div>
+        <div class="stat-card">
+            <div class="number" style="color:#e3b341">{{ high | length }}</div>
+            <div class="label">High</div>
+        </div>
+        <div class="stat-card">
+            <div class="number" style="color:#3fb950">{{ open_alerts | length }}</div>
+            <div class="label">Open Alerts</div>
+        </div>
+    </div>
+
+    {% if alerts %}
+
+    <!-- Charts -->
+    <div class="charts-row">
+        <div class="chart-card">
+            <div class="chart-title">Severity Distribution</div>
+            <div id="severityChart"></div>
+        </div>
+        <div class="chart-card">
+            <div class="chart-title">Risk Score per Alert</div>
+            <div id="scoreChart"></div>
+        </div>
+    </div>
+
+    <!-- Travel Map -->
+    <div class="map-card">
+        <div class="chart-title">Travel Map — Login Paths</div>
+        <div id="travelMap"></div>
+    </div>
+
+    <!-- Alerts Table -->
+    <div class="section-title">Impossible Travel Alerts</div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label>User</label>
+            <select id="filterUser" onchange="applyFilters()">
+                <option value="all">All Users</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Severity</label>
+            <select id="filterSeverity" onchange="applyFilters()">
+                <option value="all">All Severities</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Threat Intel</label>
+            <select id="filterThreat" onchange="applyFilters()">
+                <option value="all">All</option>
+                <option value="vpn">VPN</option>
+                <option value="hosting">Hosting</option>
+                <option value="tor">TOR</option>
+                <option value="clean">Clean</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Status</label>
+            <select id="filterStatus" onchange="applyFilters()">
+                <option value="all">All</option>
+                <option value="OPEN">Open</option>
+                <option value="APPROVED">Approved</option>
+            </select>
+        </div>
+        <button class="btn-reset" onclick="resetFilters()">✕ Reset</button>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>User</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Distance</th>
+                <th>Speed</th>
+                <th>Threat Intel</th>
+                <th>Risk Score</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Reasons</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for alert in alerts %}
+            <tr data-user="{{ alert.user }}"
+                data-severity="{{ alert.severity }}"
+                data-tor="{{ alert.is_tor }}"
+                data-vpn="{{ alert.is_vpn }}"
+                data-hosting="{{ alert.is_hosting }}"
+                data-status="{{ alert.status }}">
+                <td><strong>{{ alert.user }}</strong></td>
+                <td>{{ alert.city1 }}, {{ alert.country1 }}</td>
+                <td>{{ alert.city2 }}, {{ alert.country2 }}</td>
+                <td>{{ alert.distance_km }} km</td>
+                <td>{{ alert.speed_kmh }} km/h</td>
+                <td>
+                    {% if alert.is_tor %}
+                        <span class="tag tag-tor">TOR</span>
+                    {% endif %}
+                    {% if alert.is_vpn %}
+                        <span class="tag tag-vpn">VPN</span>
+                    {% endif %}
+                    {% if alert.is_hosting %}
+                        <span class="tag tag-hosting">HOSTING</span>
+                    {% endif %}
+                    {% if not alert.is_tor and not alert.is_vpn and not alert.is_hosting %}
+                        <span style="color:#8b949e; font-size:11px">Clean</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {{ alert.risk_score }}/100
+                    <div class="score-bar">
+                        <div class="score-fill" style="
+                            width: {{ alert.risk_score }}%;
+                            background: {% if alert.risk_score >= 80 %}#f85149
+                                        {% elif alert.risk_score >= 60 %}#e3b341
+                                        {% else %}#3fb950{% endif %}">
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <span class="badge {{ alert.severity }}">
+                        {{ alert.severity }}
+                    </span>
+                </td>
+                <td>
+                    {% if alert.status == 'APPROVED' %}
+                        <span class="badge APPROVED">✓ APPROVED</span>
+                    {% else %}
+                        <span class="badge OPEN">● OPEN</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="reasons-list">
+                        {% for r in alert.reasons %}
+                            → {{ r }}<br>
+                        {% endfor %}
+                    </div>
+                </td>
+                <td>
+                    {% if alert.status != 'APPROVED' %}
+                        <a href="/approve/{{ alert.id }}" class="btn-approve">✓ Approve</a>
+                    {% else %}
+                        <div style="display:flex; flex-direction:column; gap:4px;">
+                            <span style="color:#8b949e; font-size:11px">
+                                Resolved {{ alert.resolved_at }}
+                            </span>
+                            <a href="/reopen/{{ alert.id }}" class="btn-undo">↺ Undo</a>
+                        </div>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% else %}
+    <div class="no-alerts">
+        No alerts yet. Click <strong>▶ Run Analysis</strong> to start.
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- Plotly Charts + Map -->
+<script>
+    const alerts = {{ alerts | tojson }};
+
+    if (alerts.length > 0) {
+
+        // Severity Pie Chart
+        const severityCounts = {};
+        alerts.forEach(a => {
+            severityCounts[a.severity] = (severityCounts[a.severity] || 0) + 1;
+        });
+
+        Plotly.newPlot('severityChart', [{
+            type: 'pie',
+            labels: Object.keys(severityCounts),
+            values: Object.values(severityCounts),
+            marker: {
+                colors: ['#f85149', '#e3b341', '#3fb950', '#58a6ff']
+            },
+            textinfo: 'label+percent',
+            textfont: { color: '#c9d1d9', size: 12 }
+        }], {
+            paper_bgcolor: 'transparent',
+            plot_bgcolor: 'transparent',
+            font: { color: '#c9d1d9' },
+            margin: { t: 10, b: 10, l: 10, r: 10 },
+            height: 220,
+            showlegend: false
+        }, { displayModeBar: false });
+
+        // Risk Score Bar Chart
+        Plotly.newPlot('scoreChart', [{
+            type: 'bar',
+            x: alerts.map((a, i) => `${a.user} #${i+1}`),
+            y: alerts.map(a => a.risk_score),
+            marker: {
+                color: alerts.map(a =>
+                    a.risk_score >= 80 ? '#f85149' :
+                    a.risk_score >= 60 ? '#e3b341' : '#3fb950'
+                )
+            }
+        }], {
+            paper_bgcolor: 'transparent',
+            plot_bgcolor: 'transparent',
+            font: { color: '#c9d1d9' },
+            margin: { t: 10, b: 40, l: 40, r: 10 },
+            height: 220,
+            yaxis: {
+                range: [0, 100],
+                gridcolor: '#21262d',
+                color: '#8b949e'
+            },
+            xaxis: { color: '#8b949e' }
+        }, { displayModeBar: false });
+
+    // Travel Map — continuous path per user + hover tooltips
+    const mapTraces = [];
+
+    // Group alerts by user to build continuous journey paths
+    const userJourneys = {};
+    alerts.forEach(a => {
+        if (!a.lat1 || !a.lon1 || !a.lat2 || !a.lon2) return;
+        if (!userJourneys[a.user]) userJourneys[a.user] = [];
+        userJourneys[a.user].push(a);
+    });
+
+    // Sort each user's journey chronologically by time1
+    Object.keys(userJourneys).forEach(user => {
+        userJourneys[user].sort((a, b) => new Date(a.time1) - new Date(b.time1));
+    });
+
+    const userColors = ['#f85149', '#58a6ff', '#3fb950', '#e3b341', '#d2a8ff'];
+    const userList = Object.keys(userJourneys);
+
+    userList.forEach((user, userIndex) => {
+        const journeys = userJourneys[user];
+        const userColor = userColors[userIndex % userColors.length];
+
+        // Build full continuous path: loc1 → loc2 → loc3 → ...
+        const path = [];
+        journeys.forEach((a, i) => {
+            if (i === 0) {
+                path.push({
+                    lat: a.lat1, lon: a.lon1,
+                    label: `${a.city1}, ${a.country1}`,
+                    score: a.risk_score,
+                    type: 'origin'
+                });
+            }
+            path.push({
+                lat: a.lat2, lon: a.lon2,
+                label: `${a.city2}, ${a.country2}`,
+                score: a.risk_score,
+                type: 'destination'
+            });
+        });
+
+        // Draw each segment as several short hoverable points along the line
+        // (more reliable hover than a thin line trace)
+        for (let i = 0; i < path.length - 1; i++) {
+            const from = path[i];
+            const to   = path[i + 1];
+            const segmentColor = to.score >= 80 ? '#f85149' :
+                                to.score >= 60 ? '#e3b341' : '#3fb950';
+
+            const hoverText = `👤 ${user.toUpperCase()}<br>` +
+                            `📍 ${from.label} → ${to.label}<br>` +
+                            `⚠️ Risk Score: ${to.score}/100`;
+
+            // Curved line using a control point so overlapping forward/return
+            // trips are visually distinguishable
+            const midLat = (from.lat + to.lat) / 2;
+            const midLon = (from.lon + to.lon) / 2;
+
+            // Perpendicular offset direction for the curve
+            const dLat = to.lat - from.lat;
+            const dLon = to.lon - from.lon;
+            const dist = Math.sqrt(dLat * dLat + dLon * dLon) || 1;
+
+            // Strongly separate each segment's curve based on its position
+            // in the journey, so overlapping round-trip routes never collide
+            const curveSign = i % 2 === 0 ? 1 : -1;
+            const curveMultiplier = 1.5 + i * 1.2;
+            const curveAmount = Math.max(dist * 0.12, 3) * curveSign * curveMultiplier;
+
+            const offsetLat = midLat + (dLon / dist) * curveAmount;
+            const offsetLon = midLon - (dLat / dist) * curveAmount;
+
+            // Build a smooth curve through the offset midpoint
+            const curveLats = [];
+            const curveLons = [];
+            const curveSteps = 20;
+            for (let s = 0; s <= curveSteps; s++) {
+                const t = s / curveSteps;
+                // Quadratic bezier curve
+                const lat = (1 - t) * (1 - t) * from.lat + 2 * (1 - t) * t * offsetLat + t * t * to.lat;
+                const lon = (1 - t) * (1 - t) * from.lon + 2 * (1 - t) * t * offsetLon + t * t * to.lon;
+                curveLats.push(lat);
+                curveLons.push(lon);
+            }
+
+            // Visible curved line — width reflects severity (red = thickest, green = thinnest)
+            const segmentWidth = to.score >= 80 ? 5 :   // CRITICAL
+                                to.score >= 60 ? 3.5 : // HIGH
+                                to.score >= 40 ? 2.5 : // MEDIUM
+                                2;                     // LOW
+
+            mapTraces.push({
+                type: 'scattergeo',
+                lon: curveLons,
+                lat: curveLats,
+                mode: 'lines',
+                line: { width: segmentWidth, color: segmentColor },
+                opacity: 0.95,
+                showlegend: false,
+                hoverinfo: 'skip'
+            });
+
+            // Hover points along the curve for reliable hover
+            const hoverLons = curveLons.filter((_, idx) => idx % 3 === 0);
+            const hoverLats = curveLats.filter((_, idx) => idx % 3 === 0);
+
+            mapTraces.push({
+                type: 'scattergeo',
+                lon: hoverLons,
+                lat: hoverLats,
+                mode: 'markers',
+                marker: { size: 16, color: segmentColor, opacity: 0.01 },
+                showlegend: false,
+                hoverinfo: 'text',
+                text: hoverLons.map(() => hoverText),
+                hoverlabel: {
+                    bgcolor: '#161b22',
+                    bordercolor: segmentColor,
+                    font: { color: '#c9d1d9', size: 12 }
+                }
+            });
+        }
+
+        // Draw all points along the path
+        path.forEach((point, i) => {
+            const isOrigin = i === 0;
+            const pointColor = isOrigin ? userColor :
+                            point.score >= 80 ? '#f85149' :
+                            point.score >= 60 ? '#e3b341' : '#3fb950';
+
+            mapTraces.push({
+                type: 'scattergeo',
+                lon: [point.lon],
+                lat: [point.lat],
+                mode: 'markers+text',
+                marker: {
+                    size: isOrigin ? 10 : 12,
+                    color: pointColor,
+                    symbol: isOrigin ? 'circle' : 'x',
+                    line: { width: 1.5, color: '#ffffff' }
+                },
+                text: [`${point.label}`],
+                textposition: i % 2 === 0 ? 'top center' : 'bottom center',
+                textfont: { color: '#c9d1d9', size: 10 },
+                showlegend: false,
+                hoverinfo: 'text',
+                hovertext: `👤 ${user.toUpperCase()}<br>` +
+                        `📍 ${point.label}<br>` +
+                        `${isOrigin ? '🟢 Login Origin' : `⚠️ Risk Score: ${point.score}/100`}`,
+                hoverlabel: {
+                    bgcolor: '#161b22',
+                    bordercolor: pointColor,
+                    font: { color: '#c9d1d9', size: 12 }
+                }
+            });
+        });
+    });
+
+    Plotly.newPlot('travelMap', mapTraces, {
+        paper_bgcolor: 'transparent',
+        hovermode: 'closest',
+        geo: {
+            bgcolor: '#0d1117',
+            landcolor: '#161b22',
+            oceancolor: '#0d1117',
+            showocean: true,
+            showland: true,
+            showcountries: true,
+            countrycolor: '#30363d',
+            coastlinecolor: '#30363d',
+            projection: { type: 'natural earth' },
+            scope: 'world',
+            fitbounds: 'locations'
+        },
+        margin: { t: 0, b: 0, l: 0, r: 0 },
+        height: 420
+    }, { displayModeBar: false });
+    }
+
+    // Populate user filter dropdown dynamically
+    const users = [...new Set(alerts.map(a => a.user))];
+    const userSelect = document.getElementById('filterUser');
+    users.forEach(user => {
+        const option = document.createElement('option');
+        option.value = user;
+        option.textContent = user.charAt(0).toUpperCase() + user.slice(1);
+        userSelect.appendChild(option);
+    });
+
+    function applyFilters() {
+        const selectedUser     = document.getElementById('filterUser').value;
+        const selectedSeverity = document.getElementById('filterSeverity').value;
+        const selectedThreat   = document.getElementById('filterThreat').value;
+        const selectedStatus   = document.getElementById('filterStatus').value;
+
+        const rows = document.querySelectorAll('tbody tr');
+
+        rows.forEach(row => {
+            const user     = row.dataset.user;
+            const severity = row.dataset.severity;
+            const tor      = row.dataset.tor;
+            const vpn      = row.dataset.vpn;
+            const hosting  = row.dataset.hosting;
+            const status   = row.dataset.status;
+
+            const userMatch = selectedUser === 'all' || user === selectedUser;
+
+            const severityMatch = selectedSeverity === 'all' ||
+                                severity === selectedSeverity;
+
+            const threatMatch = selectedThreat === 'all' ||
+                (selectedThreat === 'tor'     && tor === '1')     ||
+                (selectedThreat === 'vpn'     && vpn === '1')     ||
+                (selectedThreat === 'hosting' && hosting === '1') ||
+                (selectedThreat === 'clean'   && tor === '0' && vpn === '0' && hosting === '0');
+
+            const statusMatch = selectedStatus === 'all' || status === selectedStatus;
+
+            if (userMatch && severityMatch && threatMatch && statusMatch) {
+                row.classList.remove('hidden');
+            } else {
+                row.classList.add('hidden');
+            }
+        });
+    }
+
+    function resetFilters() {
+        document.getElementById('filterUser').value     = 'all';
+        document.getElementById('filterSeverity').value = 'all';
+        document.getElementById('filterThreat').value   = 'all';
+        document.getElementById('filterStatus').value   = 'all';
+        applyFilters();
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Virtual environment
+venv/
+
+# Database (regenerated on each run)
+alerts.db
+
+# GeoLite2 database (large file, requires license agreement)
+GeoLite2-City.mmdb
+
+# Python cache
+__pycache__/
+*.pyc
+
+# OS files
+.DS_Store
+Thumbs.db

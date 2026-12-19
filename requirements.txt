@@ -1,0 +1,5 @@
+flask
+pandas
+geopy
+geoip2
+requests
